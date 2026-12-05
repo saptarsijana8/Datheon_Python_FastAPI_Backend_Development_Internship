@@ -1,0 +1,70 @@
+name: notify-core
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: notify-core-backend
+    ports:
+      - "127.0.0.1:8000:8000"   # only reachable from this computer
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      NOTIFY_RATE_LIMIT: ${NOTIFY_RATE_LIMIT:-5/minute}
+      PROCESSING_DELAY_SECONDS: ${PROCESSING_DELAY_SECONDS:-5}
+      LOG_FILE_PATH: /app/logs/notifications.json
+    volumes:
+      - notification-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    stop_grace_period: 15s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    image: notify-core-frontend
+    ports:
+      - "127.0.0.1:8501:8501"   # only reachable from this computer
+    environment:
+      # Inside Docker the backend is reached by its service name, not localhost.
+      BACKEND_URL: http://backend:8000
+      # Shown in the dashboard for information: how YOU reach the backend from your browser.
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    restart: unless-stopped
+    stop_grace_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 512M
+
+volumes:
+  notification-logs:

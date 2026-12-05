@@ -1,0 +1,31 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment files (keep the example)
+.env
+.env.*
+!.env.example
+
+# IDE settings
+.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+
+# Local notification logs (keep the folder)
+backend/logs/*
+!backend/logs/.gitkeep
+
+# Streamlit secrets
+frontend/.streamlit/secrets.toml
